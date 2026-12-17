@@ -1,0 +1,1392 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guimarães Contábil — Conciliação Bancária e Contábil</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Great Vibes -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- SheetJS (XLSX) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <!-- PDF.js (Leitura de Extrato e Razão em PDF no navegador) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #09090b;
+      color: #f4f4f5;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .font-script { font-family: 'Great Vibes', cursive; }
+    .welcome-text-stroke {
+      -webkit-text-stroke: 1.5px #ffffff;
+      text-shadow: 0 0 18px rgba(45, 212, 191, 0.75), 0 0 36px rgba(255, 255, 255, 0.55);
+    }
+    @keyframes glitterFloat {
+      0% { transform: scale(0.4) translateY(0px); opacity: 0; }
+      50% { transform: scale(1.2) translateY(-18px); opacity: 1; }
+      100% { transform: scale(0.3) translateY(-38px); opacity: 0; }
+    }
+    .glitter-dot {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, #ffffff 0%, #5eead4 60%, transparent 100%);
+      animation: glitterFloat 1.6s ease-in-out infinite;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #18181b; }
+    ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #52525b; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-teal-500/30 selection:text-teal-200">
+
+  <!-- ===================================================================== -->
+  <!-- TELA DE LOGIN                                                         -->
+  <!-- ===================================================================== -->
+  <div id="login-screen" class="fixed inset-0 z-50 bg-neutral-950 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-neutral-900 border border-neutral-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
+      <div class="text-center mb-6">
+        <div class="relative inline-block">
+          <!-- Chapéu Natalino ajustado na curva superior do "G" -->
+          <svg class="absolute -top-7 left-0 w-10 h-10 -rotate-[14deg] drop-shadow-md pointer-events-none" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 46C12 24 26 10 48 8C42 22 44 32 48 44L8 46Z" fill="#dc2626"/>
+            <path d="M48 8C54 8 58 14 57 22C54 20 50 18 46 18L48 8Z" fill="#b91c1c"/>
+            <rect x="6" y="42" width="44" height="10" rx="5" fill="#f8fafc"/>
+            <circle cx="56" cy="22" r="5" fill="#f8fafc"/>
+          </svg>
+          <h1 class="font-script text-4xl sm:text-5xl text-teal-300 tracking-wide">Guimarães Contábil</h1>
+        </div>
+        <p class="text-xs text-neutral-400 mt-1">Conciliação Bancária, Fiscal (XML) e Contábil</p>
+      </div>
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label for="login-user" class="block text-xs font-semibold text-neutral-300 mb-1.5">Usuário</label>
+          <input
+            id="login-user"
+            type="text"
+            required
+            autocomplete="username"
+            placeholder="Digite seu login"
+            class="w-full px-3.5 py-2.5 bg-neutral-950 border border-neutral-700 rounded-xl text-sm text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
+          />
+        </div>
+        <div>
+          <label for="login-pass" class="block text-xs font-semibold text-neutral-300 mb-1.5">Senha</label>
+          <div class="relative">
+            <input
+              id="login-pass"
+              type="password"
+              required
+              autocomplete="current-password"
+              placeholder="Digite sua senha"
+              class="w-full pl-3.5 pr-11 py-2.5 bg-neutral-950 border border-neutral-700 rounded-xl text-sm text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
+            />
+            <button
+              type="button"
+              onclick="togglePasswordVisibility()"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-neutral-400 hover:text-teal-300 transition cursor-pointer"
+              title="Mostrar/Ocultar senha"
+            >
+              <!-- Olho Aberto (SVG Nativo) -->
+              <svg id="eye-open-svg" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+              <!-- Olho Fechado (SVG Nativo) -->
+              <svg id="eye-closed-svg" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/>
+                <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/>
+                <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/>
+                <path d="m2 2 20 20"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <p id="login-error" class="hidden text-xs text-rose-400 font-medium text-center">Usuário ou senha inválidos.</p>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-teal-400 hover:bg-teal-300 text-neutral-950 font-bold text-sm transition cursor-pointer shadow-lg shadow-teal-900/30">
+          Entrar no Sistema
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- OVERLAY DE BOAS-VINDAS (3 SEGUNDOS COM GLITTER)                       -->
+  <!-- ===================================================================== -->
+  <div id="welcome-overlay" class="fixed inset-0 z-50 hidden bg-neutral-950/95 backdrop-blur-sm flex items-center justify-center p-4 overflow-hidden">
+    <div id="glitter-container" class="absolute inset-0 pointer-events-none"></div>
+    <div class="relative text-center space-y-2">
+      <h2 class="font-script text-6xl sm:text-7xl text-teal-300 welcome-text-stroke">Bem-vindo!</h2>
+      <p id="welcome-user-label" class="text-sm font-medium text-neutral-300 tracking-wide uppercase"></p>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APLICAÇÃO PRINCIPAL                                                   -->
+  <!-- ===================================================================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+    <!-- Top Header -->
+    <header class="bg-neutral-950 border-b border-neutral-800 sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between py-3 gap-3">
+          <div class="flex items-center gap-3">
+            <div>
+              <div class="relative inline-block">
+                <!-- Chapéu Natalino ajustado na curva superior do "G" -->
+                <svg class="absolute -top-5 left-0 w-8 h-8 -rotate-[14deg] drop-shadow pointer-events-none" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M8 46C12 24 26 10 48 8C42 22 44 32 48 44L8 46Z" fill="#dc2626"/>
+                  <path d="M48 8C54 8 58 14 57 22C54 20 50 18 46 18L48 8Z" fill="#b91c1c"/>
+                  <rect x="6" y="42" width="44" height="10" rx="5" fill="#f8fafc"/>
+                  <circle cx="56" cy="22" r="5" fill="#f8fafc"/>
+                </svg>
+                <h1 class="font-script text-3xl text-teal-300 leading-none">Guimarães Contábil</h1>
+              </div>
+              <div class="flex items-center gap-2 mt-1 flex-wrap">
+                <span id="cloud-status-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-neutral-900 text-neutral-400 border border-neutral-800">
+                  ● Nuvem: Conectando...
+                </span>
+                <span id="logged-user-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-teal-950/70 text-teal-300 border border-teal-800/80">
+                  Usuário: —
+                </span>
+                <button
+                  type="button"
+                  id="active-client-badge"
+                  onclick="openClientsModal()"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-neutral-900 text-neutral-400 border border-neutral-700 hover:border-teal-500 transition cursor-pointer"
+                  title="Clique para trocar ou cadastrar cliente"
+                >
+                  Cliente: Nenhum selecionado
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="btn-demo-scenario" onclick="resetDemoScenario()" class="hidden px-3 py-2 rounded-lg text-xs font-semibold text-neutral-300 bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 transition cursor-pointer">
+              Cenário Demo
+            </button>
+            <button onclick="openClientsModal()" class="px-3 py-2 rounded-lg text-xs font-semibold text-neutral-200 bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 transition cursor-pointer">
+              Clientes &amp; Histórico
+            </button>
+            <button onclick="openChartModal()" class="px-3 py-2 rounded-lg text-xs font-semibold text-neutral-200 bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 transition cursor-pointer">
+              Plano de Contas
+            </button>
+            <button onclick="openImportModal()" class="px-3.5 py-2 rounded-lg text-xs font-bold text-neutral-950 bg-teal-400 hover:bg-teal-300 transition cursor-pointer">
+              Importar
+            </button>
+            <button onclick="openExportModal()" class="px-3.5 py-2 rounded-lg text-xs font-bold text-teal-300 bg-teal-950/60 hover:bg-teal-900 border border-teal-700 transition cursor-pointer">
+              Exportar
+            </button>
+            <button onclick="handleLogout()" class="px-3 py-2 rounded-lg text-xs font-semibold text-rose-400 bg-rose-950/40 hover:bg-rose-950 border border-rose-900/60 transition cursor-pointer">
+              Sair
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+      <!-- KPIs -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="bg-neutral-950 rounded-xl border border-neutral-800 p-4">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">Saldo Extrato Bancário</span>
+          <p id="kpi-bank-balance" class="text-2xl font-bold text-white tabular-nums mt-1">R$ 0,00</p>
+          <p id="kpi-bank-count" class="text-[11px] text-neutral-500 mt-0.5">0 lançamentos</p>
+        </div>
+        <div class="bg-neutral-950 rounded-xl border border-neutral-800 p-4">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">Saldo Razão Contábil</span>
+          <p id="kpi-ledger-balance" class="text-2xl font-bold text-white tabular-nums mt-1">R$ 0,00</p>
+          <p id="kpi-ledger-count" class="text-[11px] text-neutral-500 mt-0.5">0 lançamentos</p>
+        </div>
+        <div class="bg-neutral-950 rounded-xl border border-neutral-800 p-4">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">Diferença a Conciliar</span>
+          <p id="kpi-diff-amount" class="text-2xl font-bold text-amber-400 tabular-nums mt-1">R$ 0,00</p>
+          <p id="kpi-diff-status" class="text-[11px] text-neutral-500 mt-0.5">Pendente</p>
+        </div>
+        <div class="bg-neutral-950 rounded-xl border border-neutral-800 p-4">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">Radar de Atenção</span>
+          <div class="flex items-center gap-4 mt-1">
+            <div>
+              <span id="kpi-unidentified-count" class="text-xl font-bold text-purple-400 tabular-nums">0</span>
+              <span class="text-[10px] text-neutral-500 block">Sem Identif.</span>
+            </div>
+            <div>
+              <span id="kpi-value-diff-count" class="text-xl font-bold text-amber-400 tabular-nums">0</span>
+              <span class="text-[10px] text-neutral-500 block">Diverg. Valor</span>
+            </div>
+            <div>
+              <span id="kpi-xml-count" class="text-xl font-bold text-teal-400 tabular-nums">0</span>
+              <span class="text-[10px] text-neutral-500 block">XMLs</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Rules Bar -->
+      <section class="bg-neutral-950 rounded-xl border border-neutral-800 p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-2 bg-neutral-900 px-3 py-1.5 rounded-lg border border-neutral-800">
+            <label for="rule-tolerance" class="text-xs text-neutral-300">Tolerância (R$):</label>
+            <input id="rule-tolerance" type="number" step="0.01" min="0" value="0.05" oninput="runReconciliationEngine()" class="w-16 text-right text-xs font-bold bg-neutral-950 text-white border border-neutral-700 rounded px-1.5 py-0.5 tabular-nums" />
+          </div>
+          <div class="flex items-center gap-2 bg-neutral-900 px-3 py-1.5 rounded-lg border border-neutral-800">
+            <label for="rule-days" class="text-xs text-neutral-300">Janela (D±N):</label>
+            <input id="rule-days" type="number" step="1" min="0" max="30" value="3" oninput="runReconciliationEngine()" class="w-14 text-right text-xs font-bold bg-neutral-950 text-white border border-neutral-700 rounded px-1.5 py-0.5 tabular-nums" />
+          </div>
+          <label class="inline-flex items-center gap-2 cursor-pointer text-xs text-purple-300 bg-purple-950/30 border border-purple-900/60 px-3 py-1.5 rounded-lg">
+            <input id="rule-radar" type="checkbox" checked onchange="runReconciliationEngine()" class="rounded text-purple-500" />
+            Radar XML + Razão
+          </label>
+        </div>
+        <button onclick="confirmAllExactMatches()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-300 bg-emerald-950/50 hover:bg-emerald-900 border border-emerald-800 cursor-pointer">
+          Confirmar Exatos
+        </button>
+      </section>
+
+      <!-- Table Section -->
+      <section class="bg-neutral-950 rounded-xl border border-neutral-800 overflow-hidden">
+        <!-- Abas de Bancos (exibidas automaticamente quando há mais de 1 banco) -->
+        <div id="bank-tabs-bar" class="hidden px-4 pt-3 pb-2 border-b border-neutral-800/80 bg-black/50 flex items-center gap-2 overflow-x-auto">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 shrink-0 mr-1">Bancos:</span>
+          <div id="bank-tabs-list" class="flex items-center gap-1.5"></div>
+        </div>
+
+        <div class="p-4 border-b border-neutral-800 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+            <button onclick="setFilter('all')" id="tab-all" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap bg-teal-400 text-neutral-950">Todos (<span id="count-all">0</span>)</button>
+            <button onclick="setFilter('unidentified')" id="tab-unidentified" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap bg-neutral-900 text-neutral-300 border border-neutral-800">Sem Identif. (<span id="count-unidentified">0</span>)</button>
+            <button onclick="setFilter('value_diff')" id="tab-value_diff" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap bg-neutral-900 text-neutral-300 border border-neutral-800">Diverg. Valor (<span id="count-value_diff">0</span>)</button>
+            <button onclick="setFilter('reconciled')" id="tab-reconciled" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap bg-neutral-900 text-neutral-300 border border-neutral-800">Conciliados (<span id="count-reconciled">0</span>)</button>
+            <button onclick="setFilter('unmatched')" id="tab-unmatched" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap bg-neutral-900 text-neutral-300 border border-neutral-800">Pendentes (<span id="count-unmatched">0</span>)</button>
+          </div>
+          <input id="search-input" type="text" oninput="renderTable()" placeholder="Buscar valor, histórico, banco ou NF..." class="w-full md:w-64 px-3 py-1.5 text-xs bg-neutral-900 text-white border border-neutral-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-teal-500" />
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-neutral-900/80 border-b border-neutral-800 text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+                <th class="py-3 px-4 w-[34%]">Extrato Bancário (Origem)</th>
+                <th class="py-3 px-4 w-[24%]">Diagnóstico</th>
+                <th class="py-3 px-4 w-[28%]">Razão / XML / Conta</th>
+                <th class="py-3 px-4 w-[14%] text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="reconciliation-tbody" class="divide-y divide-neutral-800/80 text-xs"></tbody>
+          </table>
+        </div>
+        <div id="empty-state" class="hidden py-10 text-center text-xs text-neutral-500">
+          Nenhum lançamento encontrado neste filtro.
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: IMPORTAR ARQUIVOS                                            -->
+  <!-- ===================================================================== -->
+  <div id="import-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-neutral-900 border border-neutral-800 rounded-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-4 border-b border-neutral-800 flex items-center justify-between bg-neutral-950">
+        <h3 class="text-base font-bold text-white">Importar Arquivos</h3>
+        <button onclick="closeImportModal()" class="text-neutral-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <div class="flex border-b border-neutral-800 bg-neutral-950 px-5 gap-4 overflow-x-auto">
+        <button onclick="switchImportTab('bank')" id="imp-tab-bank" class="imp-tab py-3 text-xs font-bold border-b-2 border-teal-400 text-teal-300 whitespace-nowrap cursor-pointer">1. Extrato (.OFX/.XLSX)</button>
+        <button onclick="switchImportTab('ledger')" id="imp-tab-ledger" class="imp-tab py-3 text-xs font-semibold border-b-2 border-transparent text-neutral-400 whitespace-nowrap cursor-pointer">2. Razão (.XLSX/.CSV)</button>
+        <button onclick="switchImportTab('xml')" id="imp-tab-xml" class="imp-tab py-3 text-xs font-semibold border-b-2 border-transparent text-neutral-400 whitespace-nowrap cursor-pointer">3. Notas Fiscais (.XML)</button>
+        <button onclick="switchImportTab('pdf')" id="imp-tab-pdf" class="imp-tab py-3 text-xs font-semibold border-b-2 border-transparent text-neutral-400 whitespace-nowrap cursor-pointer">4. Texto de PDF</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <div class="flex items-center justify-between bg-neutral-950 px-3.5 py-2 rounded-xl border border-neutral-800 text-xs">
+          <span class="text-neutral-400">Modo:</span>
+          <div class="flex items-center gap-4">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer text-neutral-200"><input type="radio" name="import-mode" value="replace" checked /> Substituir</label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer text-neutral-200"><input type="radio" name="import-mode" value="append" /> Adicionar</label>
+          </div>
+        </div>
+
+        <!-- TAB 1: EXTRATO -->
+        <div id="imp-panel-bank" class="imp-panel space-y-3">
+          <div class="bg-neutral-950 p-3.5 rounded-xl border border-neutral-800">
+            <label for="imp-bank-account" class="block text-[11px] font-semibold text-neutral-300 mb-1">
+              Conta Bancária / Cód. Reduzido do Plano de Contas <span class="text-rose-400 font-bold">* (Obrigatório)</span>
+            </label>
+            <div class="relative">
+              <input
+                id="imp-bank-account"
+                type="text"
+                required
+                autocomplete="off"
+                oninput="filterImpBankAccountsDropdown()"
+                onfocus="filterImpBankAccountsDropdown()"
+                onblur="setTimeout(hideImpBankAccountsDropdown, 180)"
+                placeholder="Digite para filtrar ou selecione do Plano de Contas..."
+                class="w-full px-3 py-2 bg-neutral-900 text-white border border-neutral-700 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-teal-500"
+              />
+              <div id="imp-bank-account-dropdown" class="hidden absolute z-30 left-0 right-0 mt-1 max-h-48 overflow-y-auto bg-neutral-950 border border-teal-700/80 rounded-lg shadow-2xl divide-y divide-neutral-800/80"></div>
+            </div>
+            <p class="text-[10px] text-neutral-500 mt-1">Essa conta será usada para identificar a origem/destino dos pagamentos e recebimentos na conciliação.</p>
+          </div>
+          <!-- Códigos de Recebimento e Pagamento (sugeridos e memorizados por perfil de cliente) -->
+          <div class="bg-neutral-950 p-3.5 rounded-xl border border-teal-900/60 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <span class="text-[11px] font-semibold text-teal-300">Códigos para Exportação no Sistema Contábil (Sugerido)</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-teal-950 text-teal-300 border border-teal-800 shrink-0">Memorizado por cliente</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label for="imp-code-receipt" class="block text-[10px] font-semibold text-neutral-300 mb-1">Código de Recebimento (Crédito / +)</label>
+                <input
+                  id="imp-code-receipt"
+                  type="text"
+                  oninput="saveClientExportCodes()"
+                  placeholder="Ex: 10 (Recebimento)"
+                  class="w-full px-3 py-2 bg-neutral-900 text-white border border-neutral-700 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-teal-500"
+                />
+              </div>
+              <div>
+                <label for="imp-code-payment" class="block text-[10px] font-semibold text-neutral-300 mb-1">Código de Pagamento (Débito / -)</label>
+                <input
+                  id="imp-code-payment"
+                  type="text"
+                  oninput="saveClientExportCodes()"
+                  placeholder="Ex: 20 (Pagamento)"
+                  class="w-full px-3 py-2 bg-neutral-900 text-white border border-neutral-700 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-teal-500"
+                />
+              </div>
+            </div>
+            <p class="text-[10px] text-neutral-400 leading-snug">
+              <strong>Aviso:</strong> Recomendamos informar estes códigos agora (você pode alterá-los a qualquer momento por perfil de cliente). Eles serão usados automaticamente na <strong>exportação (.XLSX / .CSV / .TXT)</strong> para subir no seu sistema contábil.
+            </p>
+          </div>
+          <div class="border-2 border-dashed border-neutral-700 rounded-xl p-6 text-center">
+            <p class="text-sm font-semibold text-white mb-1">Selecione o Extrato Bancário</p>
+            <p class="text-xs text-neutral-400 mb-3">Suporta arquivos <strong>.OFX</strong>, <strong>.XLSX</strong>, <strong>.XLSM</strong>, <strong>.XLS</strong>, <strong>.CSV</strong> ou <strong>.PDF</strong></p>
+            <label class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold text-neutral-950 bg-teal-400 hover:bg-teal-300 cursor-pointer">
+              Selecionar Extrato (.OFX / .XLSM / .XLSX / .PDF)
+              <input type="file" accept=".ofx,.OFX,.xlsx,.XLSX,.xlsm,.XLSM,.xls,.XLS,.csv,.CSV,.pdf,.PDF" class="hidden" onchange="handleBankFileUpload(event)" />
+            </label>
+          </div>
+        </div>
+
+        <!-- TAB 2: RAZÃO -->
+        <div id="imp-panel-ledger" class="imp-panel hidden space-y-3">
+          <div class="border-2 border-dashed border-neutral-700 rounded-xl p-6 text-center">
+            <p class="text-sm font-semibold text-white mb-1">Selecione o Razão Contábil ou Financeiro</p>
+            <p class="text-xs text-neutral-400 mb-3">Suporta planilhas <strong>.XLSX</strong>, <strong>.XLSM</strong>, <strong>.XLS</strong>, <strong>.CSV</strong> ou <strong>.PDF</strong></p>
+            <label class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold text-neutral-950 bg-teal-400 hover:bg-teal-300 cursor-pointer">
+              Selecionar Razão (.XLSX / .CSV / .PDF)
+              <input type="file" accept=".xlsx,.XLSX,.xlsm,.XLSM,.xls,.XLS,.csv,.CSV,.pdf,.PDF" class="hidden" onchange="handleLedgerFileUpload(event)" />
+            </label>
+          </div>
+        </div>
+
+        <!-- TAB 2: RAZÃO -->
+        <div id="imp-panel-ledger" class="imp-panel hidden space-y-3">
+          <div class="border-2 border-dashed border-neutral-700 rounded-xl p-6 text-center">
+            <p class="text-sm font-semibold text-white mb-1">Selecione o Razão Contábil ou Financeiro</p>
+            <p class="text-xs text-neutral-400 mb-3">Suporta planilhas <strong>.XLSX</strong>, <strong>.XLSM</strong>, <strong>.XLS</strong> ou <strong>.CSV</strong></p>
+            <label class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold text-neutral-950 bg-teal-400 hover:bg-teal-300 cursor-pointer">
+              Selecionar Razão (.XLSX / .CSV)
+              <input type="file" accept=".xlsx,.XLSX,.xlsm,.XLSM,.xls,.XLS,.csv,.CSV" class="hidden" onchange="handleLedgerFileUpload(event)" />
+            </label>
+          </div>
+        </div>
+
+        <!-- TAB 3: XML -->
+        <div id="imp-panel-xml" class="imp-panel hidden space-y-3">
+          <div class="bg-neutral-950 p-3.5 rounded-xl border border-neutral-800">
+            <label for="imp-xml-client-doc" class="block text-[11px] font-semibold text-neutral-300 mb-1">
+              CNPJ / CPF do Cliente Ativo <span class="text-rose-400 font-bold">* (Obrigatório para validar XML)</span>
+            </label>
+            <input
+              id="imp-xml-client-doc"
+              type="text"
+              placeholder="Ex: 12.345.678/0001-90"
+              class="w-full px-3 py-2 bg-neutral-900 text-white border border-neutral-700 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-teal-500"
+            />
+          </div>
+          <div class="border-2 border-dashed border-neutral-700 rounded-xl p-6 text-center">
+            <p class="text-sm font-semibold text-white mb-2">Selecione arquivos .XML de NF-e ou NFS-e</p>
+            <label class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold text-neutral-950 bg-teal-400 hover:bg-teal-300 cursor-pointer">
+              Selecionar XMLs
+              <input type="file" accept=".xml,.XML" multiple class="hidden" onchange="handleXmlFilesUpload(event)" />
+            </label>
+          </div>
+        </div>
+
+        <!-- TAB 4: PDF -->
+        <div id="imp-panel-pdf" class="imp-panel hidden space-y-3">
+          <textarea id="pdf-paste-area" rows="5" placeholder="10/12/2026 PIX RECEBIDO - 2.450,00" class="w-full p-3 text-xs font-mono bg-neutral-950 text-white border border-neutral-700 rounded-xl"></textarea>
+          <div class="flex justify-end">
+            <button onclick="parsePastedPdfText()" class="px-4 py-2 rounded-lg text-xs font-bold text-neutral-950 bg-teal-400 hover:bg-teal-300 cursor-pointer">Processar Texto</button>
+          </div>
+        </div>
+
+        <div id="import-feedback" class="hidden rounded-xl p-3 text-xs font-medium"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: CLASSIFICAR / VINCULAR                                       -->
+  <!-- ===================================================================== -->
+  <div id="classify-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-neutral-900 border border-neutral-800 rounded-2xl w-full max-w-lg overflow-hidden">
+      <div class="px-5 py-4 border-b border-neutral-800 flex items-center justify-between bg-neutral-950">
+        <h3 class="text-base font-bold text-white">Classificar / Vincular Lançamento</h3>
+        <button onclick="closeClassifyModal()" class="text-neutral-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <div class="p-5 space-y-4 text-xs">
+        <div id="modal-tx-summary" class="bg-neutral-950 border border-neutral-800 rounded-xl p-3"></div>
+        <div>
+          <label class="block font-semibold text-neutral-300 mb-1">Conta Contábil de Contrapartida:</label>
+          <select id="modal-account-select" class="w-full p-2.5 bg-neutral-950 text-white border border-neutral-700 rounded-lg text-xs"></select>
+        </div>
+        <div>
+          <label class="block font-semibold text-neutral-300 mb-1">Complemento:</label>
+          <input id="modal-complement" type="text" class="w-full p-2.5 bg-neutral-950 text-white border border-neutral-700 rounded-lg text-xs" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeClassifyModal()" class="px-4 py-2 rounded-lg text-xs font-semibold text-neutral-300 bg-neutral-800 cursor-pointer">Cancelar</button>
+          <button onclick="saveManualClassification()" class="px-4 py-2 rounded-lg text-xs font-bold text-neutral-950 bg-teal-400 hover:bg-teal-300 cursor-pointer">Confirmar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: EXPORTAR (.XLSX, .CSV, .TXT)                                 -->
+  <!-- ===================================================================== -->
+  <div id="export-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-neutral-900 border border-neutral-800 rounded-2xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-neutral-800 flex items-center justify-between bg-neutral-950">
+        <h3 class="text-base font-bold text-white">Exportar para Sistema Contábil</h3>
+        <button onclick="closeExportModal()" class="text-neutral-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <button onclick="exportClosingExcel()" class="w-full py-3 px-4 rounded-xl text-xs font-bold text-neutral-950 bg-teal-400 hover:bg-teal-300 cursor-pointer">Baixar Planilha Excel (.XLSX)</button>
+        <button onclick="exportClosingDelimited('csv')" class="w-full py-3 px-4 rounded-xl text-xs font-bold text-teal-300 bg-neutral-950 hover:bg-neutral-800 border border-teal-800 cursor-pointer">Baixar Arquivo .CSV (separado por ;)</button>
+        <button onclick="exportClosingDelimited('txt')" class="w-full py-3 px-4 rounded-xl text-xs font-bold text-neutral-200 bg-neutral-950 hover:bg-neutral-800 border border-neutral-700 cursor-pointer">Baixar Arquivo .TXT (separado por ;)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: CLIENTES & BACKUP / FIREBASE                                 -->
+  <!-- ===================================================================== -->
+  <div id="clients-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-neutral-900 border border-neutral-800 rounded-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-4 border-b border-neutral-800 flex items-center justify-between bg-neutral-950">
+        <h3 class="text-base font-bold text-white">Clientes &amp; Backup</h3>
+        <button onclick="closeClientsModal()" class="text-neutral-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4">
+        <!-- Formulário para Incluir Cliente -->
+        <div class="bg-neutral-950 p-3.5 rounded-xl border border-neutral-800 space-y-2.5">
+          <span class="block text-xs font-bold text-teal-300">Incluir Novo Cliente</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="new-client-name" type="text" placeholder="Nome / Razão Social" class="px-3 py-2 bg-neutral-900 text-white border border-neutral-700 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-teal-500" />
+            <input id="new-client-doc" type="text" placeholder="CNPJ / CPF" class="px-3 py-2 bg-neutral-900 text-white border border-neutral-700 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-teal-500" />
+          </div>
+          <button onclick="addClient()" class="w-full py-2 rounded-lg text-xs font-bold text-neutral-950 bg-teal-400 hover:bg-teal-300 cursor-pointer">+ Incluir Cliente</button>
+        </div>
+
+        <!-- Lista de Clientes Cadastrados -->
+        <div class="space-y-2">
+          <span class="block text-xs font-semibold text-neutral-400">Clientes Cadastrados (clique para ativar)</span>
+          <div id="clients-list" class="space-y-1.5 max-h-44 overflow-y-auto text-xs"></div>
+        </div>
+
+        <!-- Backup -->
+        <div class="pt-3 border-t border-neutral-800 grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button onclick="exportBackupJSON()" class="w-full py-2.5 rounded-xl text-xs font-bold text-neutral-950 bg-teal-400 hover:bg-teal-300 cursor-pointer">Exportar Backup (.JSON)</button>
+          <label class="block w-full py-2.5 rounded-xl text-xs font-bold text-center text-teal-300 bg-neutral-950 border border-teal-800 hover:bg-neutral-800 cursor-pointer">
+            Importar Backup (.JSON)
+            <input type="file" accept=".json" class="hidden" onchange="importBackupJSON(event)" />
+          </label>
+        </div>
+        <div id="firebase-admin-section" class="hidden pt-3 border-t border-neutral-800">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-neutral-300">Sincronização em Nuvem</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800">Conectado (Tempo Real)</span>
+          </div>
+          <p class="text-[11px] text-neutral-500 mt-1">Projeto ativo: <strong>guimaraes-contabil</strong></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 5: PLANO DE CONTAS                                              -->
+  <!-- ===================================================================== -->
+  <div id="chart-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-neutral-900 border border-neutral-800 rounded-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="px-5 py-4 border-b border-neutral-800 flex items-center justify-between bg-neutral-950">
+        <h3 class="text-base font-bold text-white">Plano de Contas</h3>
+        <button onclick="closeChartModal()" class="text-neutral-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <div class="p-4 border-b border-neutral-800 grid grid-cols-3 gap-2">
+        <input id="new-acc-red" type="text" placeholder="Reduzido (ex: 104)" class="px-2.5 py-2 bg-neutral-950 text-white border border-neutral-700 rounded-lg text-xs" />
+        <input id="new-acc-code" type="text" placeholder="Código (1.1.01.04)" class="px-2.5 py-2 bg-neutral-950 text-white border border-neutral-700 rounded-lg text-xs" />
+        <input id="new-acc-name" type="text" placeholder="Nome da conta" class="px-2.5 py-2 bg-neutral-950 text-white border border-neutral-700 rounded-lg text-xs" />
+        <button onclick="addAccountToChart()" class="col-span-3 py-2 rounded-lg text-xs font-bold text-neutral-950 bg-teal-400 hover:bg-teal-300 cursor-pointer">+ Adicionar Conta</button>
+      </div>
+      <div id="chart-list" class="p-4 overflow-y-auto space-y-1.5 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden bg-neutral-900 text-teal-300 border border-teal-700 px-4 py-2.5 rounded-xl text-xs font-semibold shadow-2xl">
+    <span id="toast-message"></span>
+  </div>
+
+  <script>
+    const USERS = {
+      admin: { pass: 'Samara27*', role: 'admin', label: 'Administrador (admin)' },
+      usuario: { pass: '123456', role: 'user', label: 'Usuário (usuario)' }
+    };
+
+    const DEFAULT_ACCOUNTS = [
+      { reduced: '101', code: '1.1.01.01', name: 'Caixa Geral' },
+      { reduced: '102', code: '1.1.01.02', name: 'Banco Itaú Conta Movimento' },
+      { reduced: '103', code: '1.1.01.03', name: 'Banco Bradesco Conta Movimento' },
+      { reduced: '110', code: '1.1.02.01', name: 'Clientes a Receber (Duplicatas / PIX)' },
+      { reduced: '201', code: '2.1.01.01', name: 'Fornecedores Nacionais' },
+      { reduced: '301', code: '3.1.02.01', name: 'Receitas Financeiras / Rendimentos' },
+      { reduced: '401', code: '4.1.05.02', name: 'Despesas com Tarifas Bancárias' },
+      { reduced: '402', code: '4.1.05.08', name: 'Descontos Concedidos / Juros' }
+    ];
+
+    let state = {
+      currentUser: null,
+      clients: [],
+      activeClientDoc: '',
+      clientCodes: {},
+      bankTransactions: [],
+      ledgerEntries: [],
+      xmlInvoices: [],
+      chartOfAccounts: [...DEFAULT_ACCOUNTS],
+      reconciledRows: [],
+      currentFilter: 'all',
+      activeBankTab: 'ALL',
+      activeModalRowId: null
+    };
+
+    function getClientProfileKey() {
+      const clean = String(state.activeClientDoc || '').replace(/\D/g, '');
+      return clean || 'padrao';
+    }
+
+    function loadClientExportCodes() {
+      try {
+        const stored = JSON.parse(localStorage.getItem('guimaraes_client_codes') || '{}');
+        if (stored && typeof stored === 'object') state.clientCodes = stored;
+      } catch (err) {}
+      const codes = state.clientCodes[getClientProfileKey()] || { receipt: '', payment: '' };
+      const recEl = document.getElementById('imp-code-receipt');
+      const payEl = document.getElementById('imp-code-payment');
+      if (recEl) recEl.value = codes.receipt || '';
+      if (payEl) payEl.value = codes.payment || '';
+    }
+
+    function saveClientExportCodes() {
+      const key = getClientProfileKey();
+      const recEl = document.getElementById('imp-code-receipt');
+      const payEl = document.getElementById('imp-code-payment');
+      state.clientCodes[key] = {
+        receipt: (recEl?.value || '').trim(),
+        payment: (payEl?.value || '').trim()
+      };
+      try {
+        localStorage.setItem('guimaraes_client_codes', JSON.stringify(state.clientCodes));
+      } catch (err) {}
+    }
+
+    function getExportCodeForRow(r) {
+      const amount = r.bank ? r.bank.amount : (r.ledger?.amount || 0);
+      const codes = state.clientCodes[getClientProfileKey()] || {};
+      return amount >= 0
+        ? (r.bank?.exportCode || codes.receipt || '')
+        : (r.bank?.exportCode || codes.payment || '');
+    }
+
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatBRL(value) {
+      const num = Number(value) || 0;
+      return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatDateBR(isoDate) {
+      if (!isoDate || !isoDate.includes('-')) return isoDate || '—';
+      const [y, m, d] = isoDate.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function buildHistoryWithNF(row) {
+      let result = row.bank?.description || row.ledger?.description || '';
+      if (row.xml) {
+        const nfLabel = `NF ${row.xml.number}`;
+        if (!result.toUpperCase().includes(nfLabel.toUpperCase())) {
+          result = `${result} — Ref. ${nfLabel} (${row.xml.partnerName || ''})`;
+        }
+      } else if (row.ledger) {
+        const docId = String(row.ledger.docId || '').trim();
+        const nfMatch = docId.match(/NF[\s\-]*(\d+)/i) || String(row.ledger.description || '').match(/NF[\s\-]*(\d+)/i);
+        if (nfMatch) {
+          const nfLabel = `NF ${nfMatch[1]}`;
+          if (!result.toUpperCase().includes(nfLabel.toUpperCase()) && !result.toUpperCase().includes(`NF-${nfMatch[1]}`)) {
+            result = `${result} — Ref. ${nfLabel}`;
+          }
+        }
+      }
+      return result;
+    }
+    function normalizeDateToISO(raw) {
+      if (!raw) return new Date().toISOString().slice(0, 10);
+      if (raw instanceof Date && !isNaN(raw)) return raw.toISOString().slice(0, 10);
+      const str = String(raw).trim();
+      if (/^\d{8}/.test(str)) return `${str.slice(0,4)}-${str.slice(4,6)}-${str.slice(6,8)}`;
+      if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
+      const m = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+      if (m) return `${m[3].length===2?'20'+m[3]:m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+      return new Date().toISOString().slice(0, 10);
+    }
+    function parseBrazilianNumber(raw) {
+      if (typeof raw === 'number') return raw;
+      if (!raw) return 0;
+      let s = String(raw).trim();
+      const neg = /\s*D$/i.test(s) || s.startsWith('-') || (s.startsWith('(') && s.endsWith(')'));
+      s = s.replace(/[R$\s()DCdc]/g, '');
+      if (s.includes(',') && s.includes('.')) s = s.replace(/\./g, '').replace(',', '.');
+      else if (s.includes(',')) s = s.replace(',', '.');
+      const v = parseFloat(s);
+      return isNaN(v) ? 0 : (neg && v > 0 ? -v : v);
+    }
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    // AUTH & WELCOME
+    function togglePasswordVisibility() {
+      const inp = document.getElementById('login-pass');
+      const openSvg = document.getElementById('eye-open-svg');
+      const closedSvg = document.getElementById('eye-closed-svg');
+      if (inp.type === 'password') {
+        inp.type = 'text'; openSvg.classList.add('hidden'); closedSvg.classList.remove('hidden');
+      } else {
+        inp.type = 'password'; openSvg.classList.remove('hidden'); closedSvg.classList.add('hidden');
+      }
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const u = document.getElementById('login-user').value.trim();
+      const p = document.getElementById('login-pass').value;
+      const err = document.getElementById('login-error');
+      if (USERS[u] && USERS[u].pass === p) {
+        err.classList.add('hidden');
+        state.currentUser = { username: u, ...USERS[u] };
+        document.getElementById('login-screen').classList.add('hidden');
+        showWelcomeOverlay(state.currentUser.label);
+        applyRoleVisibility();
+        loadDemoScenario();
+        runReconciliationEngine();
+      } else {
+        err.classList.remove('hidden');
+      }
+    }
+
+    function showWelcomeOverlay(label) {
+      const ov = document.getElementById('welcome-overlay');
+      const gc = document.getElementById('glitter-container');
+      document.getElementById('welcome-user-label').textContent = label;
+      gc.innerHTML = '';
+      for (let i = 0; i < 28; i++) {
+        const dot = document.createElement('span');
+        dot.className = 'glitter-dot';
+        dot.style.left = (Math.random() * 100) + '%';
+        dot.style.top = (Math.random() * 100) + '%';
+        dot.style.animationDelay = (Math.random() * 1.4) + 's';
+        gc.appendChild(dot);
+      }
+      ov.classList.remove('hidden');
+      setTimeout(() => {
+        ov.classList.add('hidden');
+        document.getElementById('app-shell').classList.remove('hidden');
+      }, 3000);
+    }
+
+    function applyRoleVisibility() {
+      const isAdmin = state.currentUser?.role === 'admin';
+      document.getElementById('logged-user-badge').textContent = state.currentUser?.label || '';
+      document.getElementById('btn-demo-scenario').classList.toggle('hidden', !isAdmin);
+      document.getElementById('firebase-admin-section').classList.toggle('hidden', !isAdmin);
+    }
+
+    function handleLogout() {
+      state.currentUser = null;
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('login-pass').value = '';
+      document.getElementById('login-pass').type = 'password';
+      document.getElementById('eye-open-svg').classList.remove('hidden');
+      document.getElementById('eye-closed-svg').classList.add('hidden');
+    }
+
+    // DEMO SCENARIO (WITH 2 BANKS)
+    function loadDemoScenario() {
+      const bankItau = '102 | 1.1.01.02 - Banco Itaú Conta Movimento';
+      const bankBradesco = '103 | 1.1.01.03 - Banco Bradesco Conta Movimento';
+      state.bankTransactions = [
+        { id: 'BNK-01', date: '2026-12-10', description: 'PAGTO BOLETO - DISTRIBUIDORA ALFA LTDA', amount: -3250.00, docId: 'BOL-9910', bankAccount: bankItau, manualMatch: null },
+        { id: 'BNK-02', date: '2026-12-12', description: 'TED RECEBIDA CLIENTE BETA COMERCIO', amount: 8400.00, docId: 'TED-4412', bankAccount: bankItau, manualMatch: null },
+        { id: 'BNK-03', date: '2026-12-12', description: 'LIQ COBRANCA TITULO 402 - GAMMA IND', amount: 1492.50, docId: 'COB-402', bankAccount: bankBradesco, manualMatch: null },
+        { id: 'BNK-04', date: '2026-12-13', description: 'PIX RECEBIDO - PIX', amount: 4780.00, docId: 'E2E9918273', bankAccount: bankItau, manualMatch: null },
+        { id: 'BNK-05', date: '2026-12-14', description: 'TED RECEBIDA 001 - SEM IDENTIFICACAO', amount: 2150.00, docId: 'TED-001', bankAccount: bankBradesco, manualMatch: null },
+        { id: 'BNK-06', date: '2026-12-15', description: 'TARIFA CESTA DE SERVICOS EMPRESARIAL', amount: -68.90, docId: 'TAR-1226', bankAccount: bankBradesco, manualMatch: null }
+      ];
+      state.ledgerEntries = [
+        { id: 'RAZ-01', date: '2026-12-10', description: 'Pgto Fornecedor Distribuidora Alfa Ltda - NF 1045', amount: -3250.00, docId: 'NF-1045', account: '2.1.01.01 - Fornecedores Nacionais' },
+        { id: 'RAZ-02', date: '2026-12-10', description: 'Recebimento Duplicata Beta Comércio S/A', amount: 8400.00, docId: 'DUP-301', account: '1.1.02.01 - Clientes a Receber (Duplicatas / PIX)' },
+        { id: 'RAZ-03', date: '2026-12-12', description: 'Faturamento NF 512 - Gamma Indústria Mecânica', amount: 1500.00, docId: 'NF-512', account: '1.1.02.01 - Clientes a Receber (Duplicatas / PIX)' },
+        { id: 'RAZ-04', date: '2026-12-13', description: 'Venda de Mercadorias - Cliente Horizonte Logística', amount: 4780.00, docId: 'NF-518', account: '1.1.02.01 - Clientes a Receber (Duplicatas / PIX)' }
+      ];
+      state.xmlInvoices = [
+        { id: 'XML-519', number: '000519', date: '2026-12-14', amount: 2150.00, partnerName: 'TECNOPARTS SOLUCOES INDUSTRIAIS S/A', cnpj: '45.987.321/0001-12', type: 'saida' }
+      ];
+    }
+    function resetDemoScenario() { loadDemoScenario(); runReconciliationEngine(); showToast('Cenário demo restaurado com 2 bancos (Itaú e Bradesco).'); }
+
+    // ENGINE
+    function runReconciliationEngine() {
+      const tol = Math.max(0, parseFloat(document.getElementById('rule-tolerance')?.value) || 0);
+      const dayWin = Math.max(0, parseInt(document.getElementById('rule-days')?.value, 10) || 0);
+      const radar = document.getElementById('rule-radar')?.checked !== false;
+      const used = new Set();
+      const rows = [];
+
+      state.bankTransactions.forEach(bank => {
+        if (bank.manualMatch) {
+          rows.push({
+            rowId: 'ROW-' + bank.id, bank,
+            ledger: state.ledgerEntries.find(l => l.id === bank.manualMatch.ledgerId) || null,
+            xml: state.xmlInvoices.find(x => x.id === bank.manualMatch.xmlId) || null,
+            status: 'reconciled', badgeClass: 'bg-teal-950 text-teal-300 border-teal-800',
+            badgeLabel: 'Conciliado', detailText: bank.manualMatch.complement || 'Confirmado',
+            assignedAccount: bank.manualMatch.account
+          });
+          if (bank.manualMatch.ledgerId) used.add(bank.manualMatch.ledgerId);
+          return;
+        }
+        const ledger = state.ledgerEntries.find(l => !used.has(l.id) && (l.amount >= 0) === (bank.amount >= 0) && Math.abs(bank.amount - l.amount) <= 25);
+        const xml = radar ? state.xmlInvoices.find(x => Math.abs(bank.amount - x.amount) <= tol + 0.01) : null;
+        if (ledger) {
+          used.add(ledger.id);
+          const diff = Math.abs(bank.amount - ledger.amount);
+          if (diff <= tol + 0.001) {
+            rows.push({ rowId: 'ROW-' + bank.id, bank, ledger, xml, status: 'reconciled', badgeClass: 'bg-emerald-950 text-emerald-300 border-emerald-800', badgeLabel: 'Match Exato', detailText: 'Conciliado automaticamente', assignedAccount: ledger.account });
+          } else {
+            rows.push({ rowId: 'ROW-' + bank.id, bank, ledger, xml, status: 'value_diff', badgeClass: 'bg-amber-950 text-amber-300 border-amber-800', badgeLabel: 'Divergência', detailText: `Dif: ${formatBRL(bank.amount - ledger.amount)}`, assignedAccount: ledger.account });
+          }
+        } else if (xml || /PIX|TED|SEM IDENTIFICACAO/i.test(bank.description)) {
+          rows.push({ rowId: 'ROW-' + bank.id, bank, ledger: null, xml, status: 'unidentified', badgeClass: 'bg-purple-950 text-purple-300 border-purple-800', badgeLabel: xml ? 'XML Encontrado' : 'Sem Identif.', detailText: xml ? `NF ${xml.number}` : 'Descrição genérica', assignedAccount: xml ? '1.1.02.01 - Clientes a Receber (Duplicatas / PIX)' : null });
+        } else {
+          rows.push({ rowId: 'ROW-' + bank.id, bank, ledger: null, xml: null, status: 'unmatched', badgeClass: 'bg-rose-950 text-rose-300 border-rose-800', badgeLabel: 'Pendente', detailText: 'Apenas no extrato', assignedAccount: null });
+        }
+      });
+
+      state.ledgerEntries.forEach(l => {
+        if (!used.has(l.id)) rows.push({ rowId: 'ROW-L-' + l.id, bank: null, ledger: l, xml: null, status: 'unmatched', badgeClass: 'bg-neutral-900 text-neutral-300 border-neutral-700', badgeLabel: 'Só no Razão', detailText: 'Aguardando banco', assignedAccount: l.account });
+      });
+
+      state.reconciledRows = rows;
+      updateKPIs();
+      renderTable();
+    }
+
+    function updateKPIs() {
+      const bSum = state.bankTransactions.reduce((a, b) => a + b.amount, 0);
+      const lSum = state.ledgerEntries.reduce((a, b) => a + b.amount, 0);
+      document.getElementById('kpi-bank-balance').textContent = formatBRL(bSum);
+      document.getElementById('kpi-bank-count').textContent = `${state.bankTransactions.length} lançamentos`;
+      document.getElementById('kpi-ledger-balance').textContent = formatBRL(lSum);
+      document.getElementById('kpi-ledger-count').textContent = `${state.ledgerEntries.length} lançamentos`;
+      document.getElementById('kpi-diff-amount').textContent = formatBRL(bSum - lSum);
+      document.getElementById('kpi-unidentified-count').textContent = state.reconciledRows.filter(r => r.status === 'unidentified').length;
+      document.getElementById('kpi-value-diff-count').textContent = state.reconciledRows.filter(r => r.status === 'value_diff').length;
+      document.getElementById('kpi-xml-count').textContent = state.xmlInvoices.length;
+      document.getElementById('count-all').textContent = state.reconciledRows.length;
+      document.getElementById('count-unidentified').textContent = state.reconciledRows.filter(r => r.status === 'unidentified').length;
+      document.getElementById('count-value_diff').textContent = state.reconciledRows.filter(r => r.status === 'value_diff').length;
+      document.getElementById('count-reconciled').textContent = state.reconciledRows.filter(r => r.status === 'reconciled').length;
+      document.getElementById('count-unmatched').textContent = state.reconciledRows.filter(r => r.status === 'unmatched').length;
+    }
+
+    function setFilter(f) {
+      state.currentFilter = f;
+      document.querySelectorAll('.filter-tab').forEach(b => b.className = 'filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap bg-neutral-900 text-neutral-300 border border-neutral-800');
+      const a = document.getElementById('tab-' + f);
+      if (a) a.className = 'filter-tab px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap bg-teal-400 text-neutral-950';
+      renderTable();
+    }
+
+    function setBankTab(b) { state.activeBankTab = b; renderBankTabs(); renderTable(); }
+    function renderBankTabs() {
+      const bar = document.getElementById('bank-tabs-bar');
+      const list = document.getElementById('bank-tabs-list');
+      const banks = Array.from(new Set(state.bankTransactions.map(x => (x.bankAccount || '').trim()).filter(Boolean)));
+      if (banks.length <= 1) { bar.classList.add('hidden'); state.activeBankTab = 'ALL'; return; }
+      if (state.activeBankTab !== 'ALL' && !banks.includes(state.activeBankTab)) state.activeBankTab = 'ALL';
+      bar.classList.remove('hidden');
+      const cls = (act) => act ? 'px-3 py-1 rounded-lg text-[11px] font-bold bg-teal-400 text-neutral-950 cursor-pointer whitespace-nowrap' : 'px-3 py-1 rounded-lg text-[11px] font-semibold bg-neutral-900 text-neutral-300 border border-neutral-800 hover:border-teal-700 cursor-pointer whitespace-nowrap';
+      let html = `<button type="button" onclick="setBankTab('ALL')" class="${cls(state.activeBankTab==='ALL')}">Todos os Bancos (${state.bankTransactions.length})</button>`;
+      banks.forEach(b => {
+        const cnt = state.bankTransactions.filter(tx => (tx.bankAccount||'').trim() === b).length;
+        const short = b.includes(' - ') ? b.split(' - ').slice(1).join(' - ') : b;
+        html += `<button type="button" onclick="setBankTab('${escapeHTML(b).replace(/'/g,"\\'")}')" class="${cls(state.activeBankTab===b)}">${escapeHTML(short)} (${cnt})</button>`;
+      });
+      list.innerHTML = html;
+    }
+
+    function renderTable() {
+      renderBankTabs();
+      const tbody = document.getElementById('reconciliation-tbody');
+      const empty = document.getElementById('empty-state');
+      const q = (document.getElementById('search-input')?.value || '').toLowerCase().trim();
+      const filtered = state.reconciledRows.filter(r => {
+        if (state.activeBankTab !== 'ALL' && (!r.bank || (r.bank.bankAccount||'').trim() !== state.activeBankTab)) return false;
+        if (state.currentFilter !== 'all' && r.status !== state.currentFilter) return false;
+        if (!q) return true;
+        return [r.bank?.description, r.bank?.bankAccount, r.ledger?.description, r.assignedAccount, r.xml?.partnerName].filter(Boolean).join(' ').toLowerCase().includes(q);
+      });
+      if (!filtered.length) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+      tbody.innerHTML = filtered.map(r => {
+        const displayDesc = r.bank ? buildHistoryWithNF(r) : (r.ledger?.description || '');
+        return `
+        <tr class="hover:bg-neutral-900/60 transition">
+          <td class="py-3 px-4 align-top">${r.bank ? `<div class="flex justify-between gap-2"><div><span class="text-[11px] text-neutral-400">${formatDateBR(r.bank.date)}</span>${r.bank.bankAccount ? `<span class="ml-1.5 inline-flex px-1.5 py-0.5 rounded text-[10px] font-medium bg-neutral-900 text-teal-300 border border-neutral-800">${escapeHTML(r.bank.bankAccount.split(' - ')[0])}</span>` : ''}<p class="font-semibold text-white mt-0.5">${escapeHTML(displayDesc)}</p></div><span class="font-bold tabular-nums whitespace-nowrap ${r.bank.amount>=0?'text-emerald-400':'text-rose-400'}">${formatBRL(r.bank.amount)}</span></div>` : `<span class="text-neutral-500 italic">Apenas no Razão</span>`}</td>
+          <td class="py-3 px-4 align-top"><span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold border ${r.badgeClass}">${escapeHTML(r.badgeLabel)}</span><p class="text-[11px] text-neutral-400 mt-1">${escapeHTML(r.detailText||'')}</p></td>
+          <td class="py-3 px-4 align-top">${r.ledger ? `<p class="font-medium text-neutral-200">${escapeHTML(r.ledger.description)}</p><span class="text-[11px] text-teal-300">${escapeHTML(r.assignedAccount||r.ledger.account)}</span>` : (r.xml ? `<p class="text-purple-300 font-semibold">NF ${escapeHTML(r.xml.number)} — ${escapeHTML(r.xml.partnerName)}</p>` : `<span class="text-neutral-500 italic">Aguardando vínculo</span>`)}</td>
+          <td class="py-3 px-4 align-top text-right">${r.bank ? `<button onclick="openClassifyModal('${r.rowId}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-teal-300 bg-teal-950/60 hover:bg-teal-900 border border-teal-800 cursor-pointer">${r.status==='reconciled'?'Editar':'Vincular'}</button>` : `<span class="text-[11px] text-neutral-500">Pendente</span>`}</td>
+        </tr>
+      `;
+      }).join('');
+    }
+
+    function confirmAllExactMatches() {
+      let c = 0;
+      state.reconciledRows.forEach(r => { if (r.bank && r.status === 'reconciled' && !r.bank.manualMatch) { r.bank.manualMatch = { ledgerId: r.ledger?.id || null, xmlId: r.xml?.id || null, account: r.assignedAccount, complement: r.detailText }; c++; } });
+      runReconciliationEngine();
+      showToast(c > 0 ? `${c} conciliações confirmadas!` : 'Tudo já confirmado.');
+    }
+
+    // MODALS
+    function openImportModal() { loadClientExportCodes(); document.getElementById('import-feedback').classList.add('hidden'); document.getElementById('import-modal').classList.remove('hidden'); }
+    function closeImportModal() { document.getElementById('import-modal').classList.add('hidden'); }
+    function switchImportTab(k) {
+      document.querySelectorAll('.imp-tab').forEach(t => t.className = 'imp-tab py-3 text-xs font-semibold border-b-2 border-transparent text-neutral-400 whitespace-nowrap cursor-pointer');
+      document.getElementById('imp-tab-' + k).className = 'imp-tab py-3 text-xs font-bold border-b-2 border-teal-400 text-teal-300 whitespace-nowrap cursor-pointer';
+      document.querySelectorAll('.imp-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('imp-panel-' + k).classList.remove('hidden');
+    }
+    function showImportFeedback(msg, isErr) {
+      const el = document.getElementById('import-feedback');
+      el.className = `rounded-xl p-3 text-xs font-medium border ${isErr ? 'bg-rose-950/60 text-rose-300 border-rose-800' : 'bg-emerald-950/60 text-emerald-300 border-emerald-800'}`;
+      el.textContent = msg;
+    }
+
+    function filterImpBankAccountsDropdown() {
+      const inp = document.getElementById('imp-bank-account');
+      const dd = document.getElementById('imp-bank-account-dropdown');
+      const q = (inp.value || '').toLowerCase().trim();
+      const matches = state.chartOfAccounts.filter(a => `${a.reduced} ${a.code} ${a.name}`.toLowerCase().includes(q));
+      if (!matches.length) { dd.classList.add('hidden'); return; }
+      dd.innerHTML = matches.map(a => {
+        const label = `${a.reduced} | ${a.code} - ${a.name}`;
+        return `<button type="button" onmousedown="selectImpBankAccount('${escapeHTML(label).replace(/'/g,"\\'")}')" class="w-full text-left px-3 py-2 text-xs text-neutral-200 hover:bg-teal-950 hover:text-teal-200 cursor-pointer">${escapeHTML(label)}</button>`;
+      }).join('');
+      dd.classList.remove('hidden');
+    }
+    function selectImpBankAccount(val) { document.getElementById('imp-bank-account').value = val; hideImpBankAccountsDropdown(); }
+    function hideImpBankAccountsDropdown() { document.getElementById('imp-bank-account-dropdown')?.classList.add('hidden'); }
+
+    function parseOFX(txt, bankAccount) {
+      return txt.split(/<STMTTRN>/i).slice(1).map((b, i) => {
+        const get = (t) => (b.match(new RegExp(`<${t}>([^<\\r\\n]+)`, 'i')) || [])[1]?.trim() || '';
+        return { id: 'OFX-' + Date.now() + '-' + i, date: normalizeDateToISO(get('DTPOSTED')), description: get('MEMO') || get('NAME') || 'OFX', amount: parseBrazilianNumber(get('TRNAMT')), docId: get('FITID'), bankAccount, manualMatch: null };
+      }).filter(x => x.amount !== 0);
+    }
+
+    async function extractTransactionsFromPDF(file, isLedger, bankAccount) {
+      if (!window.pdfjsLib) {
+        throw new Error('Biblioteca PDF.js não carregada. Verifique sua conexão.');
+      }
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const allLines = [];
+
+      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+        const page = await pdf.getPage(pageNum);
+        const textContent = await page.getTextContent();
+        const rowsMap = new Map();
+
+        textContent.items.forEach(item => {
+          const y = Math.round(item.transform[5] / 4) * 4;
+          if (!rowsMap.has(y)) rowsMap.set(y, []);
+          rowsMap.get(y).push({ x: item.transform[4], str: item.str });
+        });
+
+        const sortedYs = Array.from(rowsMap.keys()).sort((a, b) => b - a);
+        sortedYs.forEach(y => {
+          const line = rowsMap.get(y)
+            .sort((a, b) => a.x - b.x)
+            .map(i => i.str)
+            .join(' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+          if (line) allLines.push(line);
+        });
+      }
+
+      const items = [];
+      const lineRegex = /(\d{2}\/\d{2}(?:\/\d{2,4})?)\s+(.+?)\s+(-?\d{1,3}(?:\.\d{3})*,\d{2}\s*[DCdc]?)(?:\s|$)/;
+
+      allLines.forEach((line, idx) => {
+        const match = line.match(lineRegex);
+        if (match) {
+          let dateStr = match[1];
+          if (dateStr.length === 5) dateStr += '/' + new Date().getFullYear();
+          const desc = match[2].trim();
+          const amount = parseBrazilianNumber(match[3]);
+          if (amount === 0) return;
+
+          if (isLedger) {
+            items.push({
+              id: 'RAZ-PDF-' + Date.now() + '-' + idx,
+              date: normalizeDateToISO(dateStr),
+              description: desc,
+              amount,
+              docId: `PDF-${idx + 1}`,
+              account: amount >= 0 ? '1.1.02.01 - Clientes a Receber (Duplicatas / PIX)' : '2.1.01.01 - Fornecedores Nacionais'
+            });
+          } else {
+            items.push({
+              id: 'BNK-PDF-' + Date.now() + '-' + idx,
+              date: normalizeDateToISO(dateStr),
+              description: desc,
+              amount,
+              docId: `PDF-${idx + 1}`,
+              bankAccount,
+              manualMatch: null
+            });
+          }
+        }
+      });
+
+      return items;
+    }
+
+    async function handleBankFileUpload(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const bankInput = document.getElementById('imp-bank-account');
+      const bankAcc = (bankInput?.value || '').trim();
+      if (!bankAcc) { showImportFeedback('Selecione ou digite a Conta Bancária do Plano de Contas (obrigatório).', true); bankInput?.focus(); e.target.value = ''; return; }
+      saveClientExportCodes();
+      const activeCodes = state.clientCodes[getClientProfileKey()] || { receipt: '', payment: '' };
+      try {
+        const ext = f.name.split('.').pop().toLowerCase();
+        let items = [];
+        if (ext === 'ofx') items = parseOFX(await f.text(), bankAcc);
+        else if (ext === 'pdf') items = await extractTransactionsFromPDF(f, false, bankAcc);
+        else {
+          const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: true });
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+          items = rows.map((r, i) => {
+            const ks = Object.keys(r);
+            const fk = (ps) => ks.find(k => ps.some(p => k.toLowerCase().includes(p)));
+            const v = parseBrazilianNumber(r[fk(['valor','total','amount','vlr'])]);
+            return { id: 'XLS-' + Date.now() + '-' + i, date: normalizeDateToISO(r[fk(['data','dt'])]), description: String(r[fk(['hist','descr','memo'])] || 'Extrato'), amount: v, docId: '', bankAccount: bankAcc, manualMatch: null };
+          }).filter(x => x.amount !== 0);
+        }
+        items = items.map(it => ({
+          ...it,
+          exportCode: it.amount >= 0 ? activeCodes.receipt : activeCodes.payment
+        }));
+        const mode = document.querySelector('input[name="import-mode"]:checked')?.value || 'replace';
+        let replaceInfo = '';
+        if (mode === 'replace') {
+          const importedPeriods = new Set(items.map(it => String(it.date || '').slice(0, 7)).filter(Boolean));
+          const beforeCount = state.bankTransactions.length;
+          state.bankTransactions = state.bankTransactions.filter(existing => {
+            const sameBank = (existing.bankAccount || '').trim() === bankAcc;
+            const samePeriod = importedPeriods.has(String(existing.date || '').slice(0, 7));
+            return !(sameBank && samePeriod);
+          });
+          const removedCount = beforeCount - state.bankTransactions.length;
+          state.bankTransactions.push(...items);
+          replaceInfo = removedCount > 0
+            ? ` (${removedCount} lançamento(s) antigo(s) do mesmo banco/período substituído(s))`
+            : ' (nenhum lançamento anterior do mesmo banco/período encontrado — adicionado mantendo os demais)';
+        } else {
+          state.bankTransactions.push(...items);
+        }
+        runReconciliationEngine();
+        const codeHint = (activeCodes.receipt || activeCodes.payment)
+          ? ` (Códigos — Receb.: ${activeCodes.receipt || 'não inf.'} | Pag.: ${activeCodes.payment || 'não inf.'})`
+          : ' (Aviso: nenhum código de recebimento/pagamento informado; você pode preenchê-los para a exportação)';
+        showImportFeedback(`${items.length} lançamentos importados na conta "${bankAcc}"!${replaceInfo}${codeHint}`);
+      } catch (err) { showImportFeedback('Erro: ' + err.message, true); }
+      finally { e.target.value = ''; }
+    }
+
+    async function handleLedgerFileUpload(e) {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        const ext = f.name.split('.').pop().toLowerCase();
+        let items = [];
+        if (ext === 'pdf') {
+          items = await extractTransactionsFromPDF(f, true, '');
+        } else {
+          const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: true });
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+          items = rows.map((r, i) => {
+            const ks = Object.keys(r);
+            const fk = (ps) => ks.find(k => ps.some(p => k.toLowerCase().includes(p)));
+            return { id: 'RAZ-' + Date.now() + '-' + i, date: normalizeDateToISO(r[fk(['data','dt'])]), description: String(r[fk(['hist','descr','comp'])] || 'Razão'), amount: parseBrazilianNumber(r[fk(['valor','total','vlr'])]), account: String(r[fk(['conta','plano'])] || '1.1.02.01 - Clientes a Receber') };
+          }).filter(x => x.amount !== 0);
+        }
+        if (!items.length) { showImportFeedback('Nenhum lançamento válido encontrado neste arquivo do Razão.', true); return; }
+        const mode = document.querySelector('input[name="import-mode"]:checked')?.value || 'replace';
+        if (mode === 'replace') state.ledgerEntries = items; else state.ledgerEntries.push(...items);
+        runReconciliationEngine();
+        showImportFeedback(`${items.length} lançamentos contábeis importados!`);
+      } catch (err) { showImportFeedback('Erro: ' + err.message, true); }
+      finally { e.target.value = ''; }
+    }
+
+    async function handleXmlFilesUpload(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+
+      const onlyDigits = (val) => String(val || '').replace(/\D/g, '');
+      const clientDocInput = document.getElementById('imp-xml-client-doc');
+      const clientDocRaw = (clientDocInput?.value || state.activeClientDoc || '').trim();
+      const clientDoc = onlyDigits(clientDocRaw);
+
+      if (clientDoc.length !== 11 && clientDoc.length !== 14) {
+        showImportFeedback('Erro: Informe um CNPJ (14 dígitos) ou CPF (11 dígitos) válido do cliente antes de importar os XMLs.', true);
+        clientDocInput?.focus();
+        e.target.value = '';
+        return;
+      }
+
+      state.activeClientDoc = clientDocRaw;
+      const parser = new DOMParser();
+      const xmls = [];
+      const rejected = [];
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const doc = parser.parseFromString(await file.text(), 'text/xml');
+        const getTagIn = (parent, tagName) => {
+          if (!parent) return '';
+          return parent.getElementsByTagName(tagName)[0]?.textContent?.trim() || '';
+        };
+        const g = (t) => doc.getElementsByTagName(t)[0]?.textContent?.trim() || '';
+
+        const emit = doc.getElementsByTagName('emit')[0];
+        const dest = doc.getElementsByTagName('dest')[0];
+        const prestador = doc.getElementsByTagName('Prestador')[0] || doc.getElementsByTagName('PrestadorServico')[0];
+        const tomador = doc.getElementsByTagName('Tomador')[0] || doc.getElementsByTagName('TomadorServico')[0];
+
+        const foundDocs = [
+          onlyDigits(getTagIn(emit, 'CNPJ')),
+          onlyDigits(getTagIn(emit, 'CPF')),
+          onlyDigits(getTagIn(dest, 'CNPJ')),
+          onlyDigits(getTagIn(dest, 'CPF')),
+          onlyDigits(getTagIn(prestador, 'Cnpj')),
+          onlyDigits(getTagIn(prestador, 'CNPJ')),
+          onlyDigits(getTagIn(tomador, 'Cnpj')),
+          onlyDigits(getTagIn(tomador, 'CNPJ')),
+          onlyDigits(getTagIn(tomador, 'Cpf'))
+        ].filter(Boolean);
+
+        const matchesClient = foundDocs.includes(clientDoc);
+        if (!matchesClient) {
+          const foundLabel = foundDocs.length > 0 ? foundDocs.join(' / ') : 'nenhum CNPJ/CPF encontrado';
+          rejected.push(`"${file.name}" (não segue a regra — encontrado: ${foundLabel})`);
+          continue;
+        }
+
+        const amt = Math.abs(parseBrazilianNumber(g('vNF') || g('ValorServicos') || g('vLiq')));
+        if (amt > 0) {
+          xmls.push({
+            id: 'XML-' + Date.now() + '-' + i,
+            number: g('nNF') || g('Numero') || String(i + 1),
+            date: normalizeDateToISO(g('dhEmi') || g('dEmi') || g('DataEmissao')),
+            amount: amt,
+            partnerName: getTagIn(dest, 'xNome') || getTagIn(emit, 'xNome') || g('xNome') || 'XML',
+            type: 'saida'
+          });
+        } else {
+          rejected.push(`"${file.name}" (valor da nota inválido ou zerado)`);
+        }
+      }
+
+      if (xmls.length > 0) {
+        state.xmlInvoices.push(...xmls);
+        runReconciliationEngine();
+      }
+
+      if (rejected.length > 0) {
+        const msg = `${xmls.length} XML(s) importado(s). ${rejected.length} bloqueado(s) por não pertencer ao CNPJ/CPF do cliente (${clientDocRaw}): ${rejected.join('; ')}.`;
+        showImportFeedback(msg, true);
+      } else {
+        showImportFeedback(`${xmls.length} XML(s) validado(s) e carregado(s) com sucesso para o cliente ${clientDocRaw}!`);
+      }
+
+      e.target.value = '';
+    }
+
+    function parsePastedPdfText() {
+      const lines = (document.getElementById('pdf-paste-area').value || '').split(/\r?\n/);
+      const items = [];
+      lines.forEach((l, i) => {
+        const m = l.trim().match(/(\d{2}\/\d{2}\/\d{2,4})\s+(.+?)\s+(-?\d{1,3}(?:\.\d{3})*,\d{2})/);
+        if (m) items.push({ id: 'PDF-' + Date.now() + '-' + i, date: normalizeDateToISO(m[1]), description: m[2].trim(), amount: parseBrazilianNumber(m[3]), bankAccount: document.getElementById('imp-bank-account').value.trim(), manualMatch: null });
+      });
+      if (!items.length) { showImportFeedback('Nenhuma linha válida encontrada.', true); return; }
+      state.bankTransactions.push(...items);
+      runReconciliationEngine();
+      showImportFeedback(`${items.length} lançamentos extraídos do PDF!`);
+    }
+
+    function openClassifyModal(rowId) {
+      const r = state.reconciledRows.find(x => x.rowId === rowId); if (!r || !r.bank) return;
+      state.activeModalRowId = rowId;
+      document.getElementById('modal-tx-summary').innerHTML = `<div class="flex justify-between font-bold text-white"><span>${formatDateBR(r.bank.date)}</span><span>${formatBRL(r.bank.amount)}</span></div><p class="text-neutral-300 mt-1">${escapeHTML(r.bank.description)}</p>`;
+      const sel = document.getElementById('modal-account-select');
+      sel.innerHTML = state.chartOfAccounts.map(a => `<option value="${escapeHTML(a.code + ' - ' + a.name)}">${escapeHTML(a.reduced + ' | ' + a.code + ' - ' + a.name)}</option>`).join('');
+      document.getElementById('modal-complement').value = buildHistoryWithNF(r);
+      document.getElementById('classify-modal').classList.remove('hidden');
+    }
+    function closeClassifyModal() { document.getElementById('classify-modal').classList.add('hidden'); }
+    function saveManualClassification() {
+      const r = state.reconciledRows.find(x => x.rowId === state.activeModalRowId); if (!r || !r.bank) return;
+      r.bank.manualMatch = { ledgerId: r.ledger?.id || null, xmlId: r.xml?.id || null, account: document.getElementById('modal-account-select').value, complement: document.getElementById('modal-complement').value };
+      closeClassifyModal();
+      runReconciliationEngine();
+      showToast('Lançamento conciliado!');
+    }
+
+    // EXPORT
+    function openExportModal() { document.getElementById('export-modal').classList.remove('hidden'); }
+    function closeExportModal() { document.getElementById('export-modal').classList.add('hidden'); }
+    function getFullExportHistory(r) {
+      const code = getExportCodeForRow(r);
+      const history = (r.bank?.manualMatch?.complement || buildHistoryWithNF(r) || '').trim();
+      if (code && history) return `${code} - ${history}`;
+      return code || history;
+    }
+    function exportClosingExcel() {
+      const data = state.reconciledRows.map(r => ({
+        'Status': r.badgeLabel, 'Banco': r.bank?.bankAccount || '', 'Data': r.bank ? formatDateBR(r.bank.date) : '',
+        'Código Sistema Contábil': getExportCodeForRow(r),
+        'Histórico': getFullExportHistory(r), 'Valor': r.bank ? r.bank.amount : (r.ledger?.amount || 0),
+        'Conta Contábil': r.assignedAccount || ''
+      }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data), 'Conciliacao');
+      const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      const blob = new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      downloadBlob(blob, `Guimaraes_Conciliacao_${new Date().toISOString().slice(0,10)}.xlsx`);
+      closeExportModal();
+    }
+    function exportClosingDelimited(ext) {
+      const header = 'Status;Banco;Data;CodigoSistemaContabil;Historico;Valor;ContaContabil';
+      const lines = state.reconciledRows.map(r => [r.badgeLabel, r.bank?.bankAccount || '', r.bank ? formatDateBR(r.bank.date) : '', getExportCodeForRow(r), getFullExportHistory(r).replace(/;/g, ','), String(r.bank ? r.bank.amount : (r.ledger?.amount || 0)).replace('.', ','), r.assignedAccount || ''].join(';'));
+      const blob = new Blob(['\uFEFF' + [header, ...lines].join('\r\n')], { type: 'text/plain;charset=utf-8' });
+      downloadBlob(blob, `Guimaraes_Conciliacao_${new Date().toISOString().slice(0,10)}.${ext}`);
+      closeExportModal();
+    }
+    function downloadBlob(blob, filename) {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+      showToast(`Arquivo "${filename}" baixado!`);
+    }
+
+    // CLIENTS & CHART MODALS
+    function updateActiveClientBadge() {
+      const badge = document.getElementById('active-client-badge');
+      if (!badge) return;
+      const client = state.clients.find(c => c.doc === state.activeClientDoc);
+      if (client) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-teal-950/80 text-teal-200 border border-teal-600/80 hover:border-teal-400 transition cursor-pointer';
+        badge.innerHTML = `<span>Cliente: <strong class="text-white">${escapeHTML(client.name)}</strong></span><span class="px-1.5 py-0.2 rounded bg-teal-400/20 text-teal-300 font-bold tabular-nums">${escapeHTML(client.doc)}</span>`;
+      } else if (state.activeClientDoc) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-teal-950/80 text-teal-200 border border-teal-600/80 hover:border-teal-400 transition cursor-pointer';
+        badge.innerHTML = `<span>CNPJ/CPF Ativo:</span><span class="px-1.5 py-0.2 rounded bg-teal-400/20 text-teal-300 font-bold tabular-nums">${escapeHTML(state.activeClientDoc)}</span>`;
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-neutral-900 text-neutral-400 border border-neutral-700 hover:border-teal-500 transition cursor-pointer';
+        badge.textContent = 'Cliente: Nenhum selecionado';
+      }
+    }
+    function loadClientsStore() {
+      try {
+        const stored = JSON.parse(localStorage.getItem('guimaraes_clients') || '[]');
+        if (Array.isArray(stored)) state.clients = stored;
+      } catch (err) {}
+    }
+    function saveClientsStore() {
+      try {
+        localStorage.setItem('guimaraes_clients', JSON.stringify(state.clients));
+      } catch (err) {}
+    }
+    function renderClientsList() {
+      const container = document.getElementById('clients-list');
+      if (!container) return;
+      if (!state.clients.length) {
+        container.innerHTML = `<p class="text-[11px] text-neutral-500 italic py-2 text-center">Nenhum cliente cadastrado ainda.</p>`;
+        return;
+      }
+      container.innerHTML = state.clients.map((c, idx) => {
+        const isActive = state.activeClientDoc && state.activeClientDoc === c.doc;
+        return `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border ${isActive ? 'bg-teal-950/60 border-teal-600' : 'bg-neutral-950 border-neutral-800'}">
+            <button type="button" onclick="selectActiveClient(${idx})" class="flex-1 text-left cursor-pointer">
+              <p class="font-semibold ${isActive ? 'text-teal-300' : 'text-white'}">${escapeHTML(c.name)} ${isActive ? '<span class="text-[10px] ml-1 px-1.5 py-0.5 rounded bg-teal-400 text-neutral-950 font-bold">Ativo</span>' : ''}</p>
+              <p class="text-[10px] text-neutral-400">${escapeHTML(c.doc)}</p>
+            </button>
+            <button type="button" onclick="removeClient(${idx})" class="text-rose-400 hover:text-rose-300 text-base leading-none cursor-pointer px-1" title="Remover cliente">&times;</button>
+          </div>
+        `;
+      }).join('');
+    }
+    function addClient() {
+      const nameEl = document.getElementById('new-client-name');
+      const docEl = document.getElementById('new-client-doc');
+      const name = (nameEl?.value || '').trim();
+      const doc = (docEl?.value || '').trim();
+      if (!name || !doc) { showToast('Preencha o Nome e o CNPJ/CPF do cliente.'); return; }
+      state.clients.push({ name, doc });
+      state.activeClientDoc = doc;
+      const xmlDocEl = document.getElementById('imp-xml-client-doc');
+      if (xmlDocEl) xmlDocEl.value = doc;
+      saveClientsStore();
+      loadClientExportCodes();
+      renderClientsList();
+      updateActiveClientBadge();
+      nameEl.value = ''; docEl.value = '';
+      showToast(`Cliente "${name}" incluído e ativado!`);
+    }
+    function selectActiveClient(idx) {
+      const c = state.clients[idx];
+      if (!c) return;
+      state.activeClientDoc = c.doc;
+      const xmlDocEl = document.getElementById('imp-xml-client-doc');
+      if (xmlDocEl) xmlDocEl.value = c.doc;
+      loadClientExportCodes();
+      renderClientsList();
+      updateActiveClientBadge();
+      showToast(`Cliente ativo: ${c.name}`);
+    }
+    function removeClient(idx) {
+      const removed = state.clients.splice(idx, 1)[0];
+      if (removed && state.activeClientDoc === removed.doc) state.activeClientDoc = '';
+      saveClientsStore();
+      renderClientsList();
+      updateActiveClientBadge();
+      showToast('Cliente removido.');
+    }
+    function openClientsModal() { loadClientsStore(); renderClientsList(); updateActiveClientBadge(); document.getElementById('clients-modal').classList.remove('hidden'); }
+    function closeClientsModal() { document.getElementById('clients-modal').classList.add('hidden'); }
+    function exportBackupJSON() {
+      const data = {
+        clients: state.clients,
+        activeClientDoc: state.activeClientDoc,
+        clientCodes: state.clientCodes,
+        bankTransactions: state.bankTransactions,
+        ledgerEntries: state.ledgerEntries,
+        xmlInvoices: state.xmlInvoices,
+        chartOfAccounts: state.chartOfAccounts
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      downloadBlob(blob, `Backup_Guimaraes_${new Date().toISOString().slice(0, 10)}.json`);
+    }
+    async function importBackupJSON(e) {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        const d = JSON.parse(await f.text());
+        if (d.clients) { state.clients = d.clients; saveClientsStore(); }
+        if (d.activeClientDoc !== undefined) state.activeClientDoc = d.activeClientDoc;
+        if (d.clientCodes) state.clientCodes = d.clientCodes;
+        if (d.bankTransactions) state.bankTransactions = d.bankTransactions;
+        if (d.ledgerEntries) state.ledgerEntries = d.ledgerEntries;
+        if (d.xmlInvoices) state.xmlInvoices = d.xmlInvoices;
+        if (d.chartOfAccounts) state.chartOfAccounts = d.chartOfAccounts;
+        renderClientsList();
+        updateActiveClientBadge();
+        runReconciliationEngine();
+        showToast('Backup restaurado!');
+      } catch {
+        showToast('Backup inválido.');
+      }
+      e.target.value = '';
+    }
+
+    function openChartModal() { renderChartList(); document.getElementById('chart-modal').classList.remove('hidden'); }
+    function closeChartModal() { document.getElementById('chart-modal').classList.add('hidden'); }
+    function renderChartList() {
+      document.getElementById('chart-list').innerHTML = state.chartOfAccounts.map((a, i) => `<div class="flex justify-between items-center bg-neutral-950 px-3 py-2 rounded-lg border border-neutral-800"><span><strong class="text-teal-300">${escapeHTML(a.reduced)}</strong> | ${escapeHTML(a.code)} — ${escapeHTML(a.name)}</span><button onclick="state.chartOfAccounts.splice(${i},1);renderChartList();" class="text-rose-400 cursor-pointer">&times;</button></div>`).join('');
+    }
+    function addAccountToChart() {
+      const r = document.getElementById('new-acc-red').value.trim(), c = document.getElementById('new-acc-code').value.trim(), n = document.getElementById('new-acc-name').value.trim();
+      if (!r || !c || !n) return;
+      state.chartOfAccounts.push({ reduced: r, code: c, name: n });
+      document.getElementById('new-acc-red').value = ''; document.getElementById('new-acc-code').value = ''; document.getElementById('new-acc-name').value = '';
+      renderChartList();
+      showToast('Conta adicionada!');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadClientsStore();
+      updateActiveClientBadge();
+      document.getElementById('cloud-status-badge').textContent = '● Nuvem: Conectado';
+      document.getElementById('cloud-status-badge').className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-950/70 text-emerald-300 border border-emerald-800';
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
+```
